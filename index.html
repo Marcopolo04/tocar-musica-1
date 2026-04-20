@@ -4,144 +4,64 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🎼 Reproductor de Partituras Interactivo</title>
-    <!-- Biblioteca de notación y audio musical -->
     <script src="https://cdn.jsdelivr.net/npm/abcjs@6.2.3/dist/abcjs-basic-min.js"></script>
     <style>
         :root {
             --bg: #0f172a; --surface: #1e293b; --accent: #3b82f6; 
-            --text: #e2e8f0; --text-muted: #94a3b8; --cursor: #f59e0b;
+            --text: #e2e8f0; --text-muted: #94a3b8;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: var(--bg); color: var(--text);
-            padding: 20px; min-height: 100vh;
-        }
-        .container { max-width: 1000px; margin: 0 auto; }
-        h1 { text-align: center; margin-bottom: 10px; font-size: 1.8rem; }
-        .subtitle { text-align: center; color: var(--text-muted); margin-bottom: 25px; font-size: 0.95rem; }
+        body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 20px; min-height: 100vh; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { text-align: center; margin-bottom: 8px; }
+        .subtitle { text-align: center; color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem; }
         
-        .controls {
-            display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center;
-            background: var(--surface); padding: 15px; border-radius: 12px; margin-bottom: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        }
-        select, button, input {
-            padding: 10px 14px; border: none; border-radius: 8px;
-            background: #334155; color: white; cursor: pointer; font-size: 0.9rem;
-            transition: all 0.2s;
-        }
-        select:hover, button:hover, input:hover { background: #475569; }
-        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; background: var(--surface); padding: 15px; border-radius: 12px; margin-bottom: 20px; }
+        select, button { padding: 10px 14px; border: none; border-radius: 8px; background: #334155; color: white; cursor: pointer; font-size: 0.9rem; }
+        button:hover { background: #475569; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
         button.primary { background: var(--accent); }
         button.primary:hover { background: #2563eb; }
+        .tempo-box { display: flex; align-items: center; gap: 6px; }
         
-        .tempo-box { display: flex; align-items: center; gap: 8px; }
-        input[type="range"] { width: 120px; }
-        
-        #paper {
-            background: #ffffff; border-radius: 10px; padding: 20px; min-height: 400px;
-            overflow-y: auto; position: relative; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-        }
+        #paper { background: #ffffff; border-radius: 10px; padding: 20px; min-height: 350px; overflow-x: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
         #paper svg { width: 100%; height: auto; }
+        .abcjs-cursor { background: rgba(245, 158, 11, 0.3) !important; border-radius: 3px; }
         
-        /* Cursor de reproducción */
-        .abcjs-cursor {
-            background: rgba(245, 158, 11, 0.25) !important;
-            border-radius: 4px; transition: background 0.1s;
-        }
-        
-        .status {
-            text-align: center; margin-top: 15px; padding: 10px;
-            background: var(--surface); border-radius: 8px; color: var(--text-muted);
-        }
-        .tips {
-            margin-top: 20px; padding: 15px; background: #1e293b; border-radius: 10px;
-            font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;
-        }
-        .tips code { background: #334155; padding: 2px 5px; border-radius: 4px; }
+        .status { text-align: center; margin-top: 15px; padding: 10px; background: var(--surface); border-radius: 8px; color: var(--text-muted); font-size: 0.9rem; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>🎼 Reproductor de Partituras Interactivo</h1>
-        <p class="subtitle">Selecciona una canción, ajusta el tempo y toca con tu instrumento siguiendo la partitura.</p>
+        <h1>🎼 Reproductor de Partituras</h1>
+        <p class="subtitle">Selecciona, ajusta el tempo y toca siguiendo la partitura</p>
 
         <div class="controls">
             <select id="songSelect">
                 <option value="0">🎵 Oda a la Alegría</option>
                 <option value="1">🎵 Cumpleaños Feliz</option>
-                <option value="2">🎵 Estrellita (Twinkle)</option>
-                <option value="3">🎵 Canción de la Cosecha</option>
+                <option value="2">🎵 Estrellita</option>
             </select>
-            
             <button id="playBtn" class="primary">▶ Reproducir</button>
             <button id="pauseBtn" disabled>⏸ Pausa</button>
             <button id="stopBtn" disabled>⏹ Detener</button>
-            
-            <div class="tempo-box">
-                🎚 Tempo: <input type="range" id="tempoSlider" min="40" max="180" value="90"> 
-                <span id="tempoVal">90</span> BPM
-            </div>
+            <div class="tempo-box">🎚 <input type="range" id="tempoSlider" min="40" max="160" value="90"> <span id="tempoVal">90</span> BPM</div>
         </div>
 
-        <div id="paper">
-            <p style="text-align:center; color:#666; padding:50px;">Cargando partitura...</p>
-        </div>
-
-        <div class="status" id="status">⏸ Listo para reproducir</div>
-
-        <div class="tips">
-            💡 <strong>Consejos:</strong><br>
-            • Haz clic en cualquier compás de la partitura para saltar a esa parte.<br>
-            • La línea naranja indica el compás actual. Se desplaza automáticamente.<br>
-            • Para agregar tus propias canciones, conviértelas a formato <code>ABC</code> o usa <a href="https://musescore.org/es" target="_blank">MuseScore</a> y exporta como MusicXML.
-        </div>
+        <div id="paper"><p style="text-align:center; color:#888; padding:40px;">Cargando partitura...</p></div>
+        <div class="status" id="status">⏳ Inicializando motor de audio...</div>
     </div>
 
 <script>
-    // 📦 BANCO DE CANCIONES (Formato ABC - estándar para notación web)
+    // 🎼 BANCO DE CANCIONES (Formato ABC)
     const SONGS = [
-        `X:1
-T:Oda a la Alegría (Beethoven)
-M:4/4
-L:1/8
-Q:1/4=90
-K:C
-E4 E4 | F4 G4 | G4 F4 | E4 D4 |
-C4 C4 | D4 E4 | E4 D4 D4 | z8 |`,
-        `X:2
-T:Cumpleaños Feliz
-M:3/4
-L:1/4
-Q:1/4=100
-K:C
-G G A G c B | G G A G d c |
-G G g e c B A | f f e c d c | z3 |`,
-        `X:3
-T:Estrellita (Twinkle)
-M:4/4
-L:1/4
-Q:1/4=90
-K:C
-c c g g a a g2 | f f e e d d c2 |
-g g f f e e d2 | g g f f e e d2 | z4 |`,
-        `X:4
-T:Canción de la Cosecha
-M:2/4
-L:1/8
-Q:1/4=110
-K:G
-D2 F2 | G2 A2 | B2 c2 | d2 c2 |
-B2 A2 | G2 F2 | E2 D2 | G4 | z2 |`
+        `X:1\nT:Oda a la Alegría\nM:4/4\nL:1/8\nQ:1/4=90\nK:C\nE4 E4 | F4 G4 | G4 F4 | E4 D4 |\nC4 C4 | D4 E4 | E4 D4 D4 | z8 |`,
+        `X:2\nT:Cumpleaños Feliz\nM:3/4\nL:1/4\nQ:1/4=100\nK:C\nG G A G c B | G G A G d c | G G g e c B A | f f e c d c | z3 |`,
+        `X:3\nT:Estrellita\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\nc c g g a a g2 | f f e e d d c2 | g g f f e e d2 | g g f f e e d2 | z4 |`
     ];
 
-    let visualObj = null;
-    let synthControl = null;
-    let audioContext = null;
-    let isPlaying = false;
+    let visualObj = null, midiBuffer = null, synthControl = null, audioContext = null, isPlaying = false;
 
-    // Elementos DOM
     const paper = document.getElementById('paper');
     const songSelect = document.getElementById('songSelect');
     const playBtn = document.getElementById('playBtn');
@@ -151,88 +71,90 @@ B2 A2 | G2 F2 | E2 D2 | G4 | z2 |`
     const tempoVal = document.getElementById('tempoVal');
     const status = document.getElementById('status');
 
-    // 🖼️ RENDERIZAR PARTITURA
-    function renderSong(index) {
-        paper.innerHTML = '';
-        visualObj = ABCJS.renderAbc("paper", SONGS[index], {
-            responsive: "resize",
-            add_classes: true,
-            clickListener: function(clickObj) {
-                if (synthControl && synthControl.isPlaying()) {
-                    synthControl.jumpToBeat(clickObj.clickTime);
-                }
-            }
-        })[0];
-        status.textContent = "✅ Partitura cargada. Presiona Reproducir.";
-    }
-
-    // 🎵 CONTROL DE AUDIO
-    function initAudio() {
+    // 1️⃣ INICIALIZAR AUDIO (Requerido por políticas modernas de navegadores)
+    async function initAudio() {
         if (!audioContext) {
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
         }
+        if (audioContext.state === 'suspended') {
+            await audioContext.resume();
+        }
         synthControl = new ABCJS.synth.SynthController();
-        synthControl.load(null, null, {
-            displayRestart: false,
-            displayPlay: false,
-            displayProgress: true,
-            cursorControl: "cursor",
-            onEvent: function() {
-                // Auto-scroll suave al compás activo
-                const cursor = document.querySelector('.abcjs-cursor');
-                if (cursor) cursor.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        });
-        synthControl.setWarp(parseInt(tempoSlider.value));
+        synthControl.load(null, null, { displayRestart: false, displayPlay: false, displayProgress: true, cursorControl: "cursor" });
     }
 
-    // 🔘 EVENTOS
-    songSelect.addEventListener('change', (e) => { stopPlayback(); renderSong(parseInt(e.target.value)); });
-    
-    tempoSlider.addEventListener('input', (e) => {
-        tempoVal.textContent = e.target.value;
-        if (synthControl) synthControl.setWarp(parseInt(e.target.value));
-    });
-
-    playBtn.addEventListener('click', async () => {
-        if (!visualObj) return;
-        if (!synthControl) initAudio();
+    // 2️⃣ CARGAR PARTITURA + GENERAR AUDIO
+    async function loadSong(index) {
+        paper.innerHTML = '';
+        status.textContent = "🎼 Renderizando partitura...";
         
-        // Política de navegadores: requiere interacción de usuario para audio
-        if (audioContext.state === 'suspended') await audioContext.resume();
+        visualObj = ABCJS.renderAbc("paper", SONGS[index], { responsive: "resize", add_classes: true })[0];
+        
+        await initAudio();
+        midiBuffer = new ABCJS.synth.CreateSynth();
+        try {
+            await midiBuffer.init({
+                visualObj: visualObj,
+                audioContext: audioContext,
+                soundFontUrl: "https://cdn.jsdelivr.net/npm/abcjs@6.2.3/soundfont/",
+                options: { program: 0 } // Piano acústico
+            });
+            status.textContent = "✅ Listo. Presiona Reproducir.";
+            setUIState(false);
+        } catch (err) {
+            status.textContent = "❌ Error cargando audio: " + err.message;
+            console.error(err);
+        }
+    }
 
-        synthControl.play(visualObj, audioContext, {
-            chordsOff: false,
-            program: 0, // Piano acústico
-            soundFontUrl: "https://cdn.jsdelivr.net/gh/abcjs/abcjs@6.2.3/soundfont/"
-        });
-        setUIState(true);
+    // 3️⃣ CONTROLES
+    playBtn.addEventListener('click', async () => {
+        if (!midiBuffer) return;
+        try {
+            await audioContext.resume(); // Garantiza que el audio no esté suspendido
+            await synthControl.play(midiBuffer, { chordsOff: false });
+            setUIState(true);
+            status.textContent = "🎵 Reproduciendo...";
+        } catch (err) {
+            status.textContent = "❌ Error al reproducir";
+            console.error(err);
+        }
     });
 
     pauseBtn.addEventListener('click', () => {
         if (synthControl) synthControl.pause();
         setUIState(false);
+        status.textContent = "⏸ Pausado";
     });
 
-    stopBtn.addEventListener('click', stopPlayback);
-
-    function stopPlayback() {
+    stopBtn.addEventListener('click', () => {
         if (synthControl) synthControl.stop();
-        synthControl = null;
         setUIState(false);
-        status.textContent = "⏸ Detenido";
-    }
+        status.textContent = "⏹ Detenido";
+    });
+
+    tempoSlider.addEventListener('input', (e) => {
+        tempoVal.textContent = e.target.value;
+        if (synthControl && midiBuffer) {
+            // Cambiar tempo en caliente
+            synthControl.setWarp(parseInt(e.target.value));
+        }
+    });
+
+    songSelect.addEventListener('change', (e) => {
+        if (synthControl) synthControl.stop();
+        loadSong(parseInt(e.target.value));
+    });
 
     function setUIState(playing) {
         isPlaying = playing;
         playBtn.disabled = playing;
         pauseBtn.disabled = !playing;
         stopBtn.disabled = !playing;
-        status.textContent = playing ? "🎵 Reproduciendo... Toca con tu instrumento" : "⏸ Pausado";
     }
 
-    // Inicializar
-    renderSong(0);
+    // Cargar primera canción al iniciar
+    loadSong(0);
 </script>
 </body>
 </html>
